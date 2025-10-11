@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the CollegeEye application, either a student or faculty member.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role within the application (e.g., 'student', 'faculty', 'admin')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notice",
+      "type": "object",
+      "description": "Represents a notice posted by faculty or admin, containing information relevant to students.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the notice."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the notice."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the notice."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the notice (e.g., 'Academic', 'Exams', 'Events', 'Placement')."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "URL of the file uploaded for the notice (if any).",
+          "format": "uri"
+        },
+        "postedBy": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Notice) The ID of the faculty or admin user who posted the notice."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the notice was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the notice was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "postedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter is the Firebase Auth UID. No denormalized authorization fields are needed because access control is path-based (user can only access their own document).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, corresponding to their Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/notices/{noticeId}",
+        "definition": {
+          "entityName": "Notice",
+          "schema": {
+            "$ref": "#/backend/entities/Notice"
+          },
+          "description": "Stores notices posted by faculty and admins. Access control is based on the 'postedBy' field, which contains the User ID of the poster. This structure supports listing all notices and filtering based on different attributes.",
+          "params": [
+            {
+              "name": "noticeId",
+              "description": "The unique identifier for the notice."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the CollegeEye application.  Authorization independence is achieved by storing roles in the User document. This avoids `get()` calls in security rules, enabling atomic operations.  The structure also supports the required QAPs (Query Across Partition). The `/notices` collection allows listing and filtering notices, while ownership is managed via the `postedBy` field (which corresponds to the User ID). Since listing only requires read access, this model is highly scalable. Segregation: all notices are in the same collection and require same security posture. Notice ownership (faculty/admin) is governed by the 'postedBy' field."
+  }
+}
