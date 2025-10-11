@@ -21,7 +21,7 @@ export function NoticeList({ notices, user }: NoticeListProps) {
   }
 
   return (
-    <div className="grid gap-6 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
       {notices.map((notice) => (
         <NoticeCard key={notice.id} notice={notice} user={user} />
       ))}
