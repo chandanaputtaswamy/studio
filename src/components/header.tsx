@@ -1,12 +1,11 @@
-import type { User } from '@/lib/types';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { Logo } from './logo';
 import { UserNav } from './user-nav';
+import { useUser } from '@/firebase';
 
-interface HeaderProps {
-  user: User | null;
-}
 
-export function Header({ user }: HeaderProps) {
+export function Header() {
+  const { user } = useUser();
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">

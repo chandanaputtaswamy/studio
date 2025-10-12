@@ -1,13 +1,13 @@
-import type { Notice, User } from '@/lib/types';
+import type { Notice } from '@/lib/types';
 import { NoticeCard } from './notice-card';
 import { FileQuestion } from 'lucide-react';
 
 interface NoticeListProps {
   notices: Notice[];
-  user: User | null;
+  userRole: 'student' | 'faculty';
 }
 
-export function NoticeList({ notices, user }: NoticeListProps) {
+export function NoticeList({ notices, userRole }: NoticeListProps) {
   if (notices.length === 0) {
     return (
       <div className="text-center py-16 border-2 border-dashed rounded-lg">
@@ -23,7 +23,7 @@ export function NoticeList({ notices, user }: NoticeListProps) {
   return (
     <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
       {notices.map((notice) => (
-        <NoticeCard key={notice.id} notice={notice} user={user} />
+        <NoticeCard key={notice.id} notice={notice} userRole={userRole} />
       ))}
     </div>
   );

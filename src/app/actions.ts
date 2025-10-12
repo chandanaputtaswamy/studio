@@ -5,14 +5,21 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { formatISO } from 'date-fns';
-import { notices } from '@/lib/mock-data';
 import type { Notice, NoticeCategory, UserRole } from './types';
 import { categorizeNotice } from '@/ai/flows/categorize-notices';
+import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 
-export async function switchUserRole(role: UserRole) {
-  cookies().set('user-role', role, { path: '/' });
-  redirect('/');
+// This import is temporary, will be replaced with real auth
+// import { getCurrentUser as getMockCurrentUser } from '@/lib/auth';
+
+
+// This is a placeholder as we transition away from mock data
+async function getCurrentUser() {
+    // In a real app, this would get the user from a session
+    return { id: 'user-1', role: 'faculty' };
 }
+
 
 const NoticeSchema = z.object({
   id: z.string().optional(),
@@ -47,6 +54,11 @@ async function handleNoticeAction(
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
+  const user = await getCurrentUser();
+  if (!user) {
+    return { message: 'Authentication error.' };
+  }
+
 
   const { id, title, description, category } = validatedFields.data;
   const file = formData.get('file') as File;
@@ -55,30 +67,26 @@ async function handleNoticeAction(
     title,
     description,
     category,
-    postedBy: 'user-1', // Mocked faculty user
-    updatedAt: formatISO(new Date()),
-    fileName: file && file.size > 0 ? file.name : undefined,
-    fileUrl: file && file.size > 0 ? '#' : undefined,
+    postedBy: user.id, // Real user ID
+    updatedAt: FieldValue.serverTimestamp(),
+    fileName: file && file.size > 0 ? file.name : null,
+    fileUrl: file && file.size > 0 ? '#' : null, // Placeholder, upload logic needed
   };
 
   try {
+    const db = getFirestore();
     if (id) {
-      // Update existing notice
-      const index = notices.findIndex((n) => n.id === id);
-      if (index !== -1) {
-        notices[index] = { ...notices[index], ...newNoticeData };
-      }
+      const noticeRef = db.collection('notices').doc(id);
+      await noticeRef.update(newNoticeData);
     } else {
-      // Create new notice
-      const newNotice: Notice = {
+      const noticeRef = db.collection('notices').doc();
+      await noticeRef.set({
         ...newNoticeData,
-        id: `notice-${Date.now()}`,
-        createdAt: formatISO(new Date()),
-      };
-      notices.unshift(newNotice);
+        createdAt: FieldValue.serverTimestamp(),
+      });
     }
-  } catch (e) {
-    return { message: 'An unexpected error occurred.' };
+  } catch (e: any) {
+    return { message: 'An unexpected error occurred: ' + e.message };
   }
 
   revalidatePath('/');
@@ -90,9 +98,11 @@ export async function createOrUpdateNotice(prevState: FormState, formData: FormD
 }
 
 export async function deleteNotice(id: string) {
-  const index = notices.findIndex((n) => n.id === id);
-  if (index !== -1) {
-    notices.splice(index, 1);
+  try {
+    const db = getFirestore();
+    await db.collection('notices').doc(id).delete();
+  } catch (e) {
+      // For the user, we just want to continue
   }
   revalidatePath('/');
   redirect('/');

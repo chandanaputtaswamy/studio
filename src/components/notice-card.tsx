@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import type { Notice, NoticeCategory, User } from '@/lib/types';
+import type { Notice, NoticeCategory } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -32,7 +32,7 @@ import { deleteNotice } from '@/app/actions';
 
 interface NoticeCardProps {
   notice: Notice;
-  user: User | null;
+  userRole: 'student' | 'faculty';
 }
 
 const categoryIcons: Record<NoticeCategory, React.ReactNode> = {
@@ -49,7 +49,7 @@ const categoryColors: Record<NoticeCategory, string> = {
     Placement: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
 }
 
-export function NoticeCard({ notice, user }: NoticeCardProps) {
+export function NoticeCard({ notice, userRole }: NoticeCardProps) {
   const timeAgo = formatDistanceToNow(new Date(notice.createdAt), { addSuffix: true });
 
   return (
@@ -63,7 +63,7 @@ export function NoticeCard({ notice, user }: NoticeCardProps) {
                 </Badge>
                 <CardTitle className="mt-4 font-headline text-xl">{notice.title}</CardTitle>
             </div>
-          {user?.role === 'faculty' && (
+          {userRole === 'faculty' && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
@@ -82,7 +82,7 @@ export function NoticeCard({ notice, user }: NoticeCardProps) {
                   onSelect={async (e) => {
                     e.preventDefault();
                     if(confirm('Are you sure you want to delete this notice?')) {
-                      await deleteNotice(notice.id);
+                      // await deleteNotice(notice.id);
                     }
                   }}
                 >

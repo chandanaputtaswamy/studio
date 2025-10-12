@@ -1,5 +1,10 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import type { User as FirebaseUser } from 'firebase/auth';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,26 +16,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { switchUserRole } from '@/app/actions';
-import type { User } from '@/lib/types';
 
 interface UserNavProps {
-  user: User | null;
+  user: FirebaseUser | null;
 }
 
 export function UserNav({ user }: UserNavProps) {
+  const router = useRouter();
+  const auth = useAuth();
+  
   if (!user) {
     return null;
   }
   
-  const otherRole = user.role === 'student' ? 'faculty' : 'student';
-  const otherRoleName = otherRole.charAt(0).toUpperCase() + otherRole.slice(1);
-
-  const handleSwitchRole = async () => {
-    await switchUserRole(otherRole);
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/login');
   };
   
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | null) => {
+    if (!name) return '??';
     return name.split(' ').map(n => n[0]).join('');
   }
 
@@ -39,15 +44,15 @@ export function UserNav({ user }: UserNavProps) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={user.avatar} alt={user.name} />
-            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+            <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
+            <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.name}</p>
+            <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
             </p>
@@ -55,12 +60,12 @@ export function UserNav({ user }: UserNavProps) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleSwitchRole(); }}>
-            Switch to {otherRoleName}
+          <DropdownMenuItem disabled>
+            Switch Role (coming soon)
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
+        <DropdownMenuItem onSelect={handleSignOut}>
           Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
