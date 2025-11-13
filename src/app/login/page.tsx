@@ -7,7 +7,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth, useUser } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { useEffect } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
@@ -71,12 +70,10 @@ export default function LoginPage() {
       setIsLoading(false);
       return;
     }
-    // Use the non-blocking sign-in function.
     // The onAuthStateChanged listener in the Firebase provider will handle the redirect.
+    // We only need to catch auth errors here to show a toast.
     signInWithEmailAndPassword(auth, data.email, data.password)
       .catch((error) => {
-        // The onAuthStateChanged listener will not catch auth errors,
-        // so we handle them here to show a toast.
         toast({
           variant: 'destructive',
           title: 'Sign-in Failed',
