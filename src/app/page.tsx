@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 import { Header } from '@/components/header';
 import { DashboardClient } from '@/components/dashboard-client';
@@ -17,7 +17,7 @@ export default function DashboardPage() {
 
   const noticesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'notices');
+    return query(collection(firestore, 'notices'), orderBy('createdAt', 'desc'));
   }, [firestore]);
 
   const { data: notices, isLoading: isLoadingNotices } = useCollection<Notice>(noticesQuery);
@@ -37,13 +37,11 @@ export default function DashboardPage() {
     );
   }
 
-  const sortedNotices = (notices || []).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <Header user={user} />
+      <Header />
       <main className="flex-1 p-4 sm:p-6 md:p-8">
-        <DashboardClient initialNotices={sortedNotices} user={user} isLoading={isLoadingNotices} />
+        <DashboardClient initialNotices={notices || []} user={user} isLoading={isLoadingNotices} />
       </main>
     </div>
   );

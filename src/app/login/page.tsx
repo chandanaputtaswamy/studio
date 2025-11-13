@@ -53,6 +53,15 @@ export default function LoginPage() {
 
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
+    if (!auth) {
+        toast({
+            variant: 'destructive',
+            title: 'Sign-in Failed',
+            description: 'Authentication service not available. Please try again later.',
+        });
+        setIsLoading(false);
+        return;
+    }
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
       router.push('/');
@@ -86,7 +95,7 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="e.g., name@university.edu" {...field} />
+                      <Input type="email" placeholder="faculty@university.edu" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -118,8 +127,13 @@ export default function LoginPage() {
             </form>
           </Form>
         </CardContent>
-        <CardFooter className="text-center text-sm text-muted-foreground">
-          <p>This is a protected application.</p>
+        <CardFooter className="flex-col gap-2 text-center text-sm text-muted-foreground">
+          <p>
+            Use <span className="font-semibold">faculty@university.edu</span> and password <span className="font-semibold">password</span> to sign in as a faculty member.
+          </p>
+           <p>
+            Use <span className="font-semibold">student@university.edu</span> and password <span className="font-semibold">password</span> to sign in as a student.
+          </p>
         </CardFooter>
       </Card>
     </div>

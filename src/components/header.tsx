@@ -1,4 +1,3 @@
-import type { User as FirebaseUser } from 'firebase/auth';
 import { Logo } from './logo';
 import { UserNav } from './user-nav';
 import { useUser } from '@/firebase';

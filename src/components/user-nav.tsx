@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -30,14 +30,18 @@ export function UserNav({ user }: UserNavProps) {
   }
   
   const handleSignOut = async () => {
+    if (!auth) return;
     await signOut(auth);
     router.push('/login');
   };
   
-  const getInitials = (name: string | null) => {
+  const getInitials = (name: string | null | undefined) => {
     if (!name) return '??';
     return name.split(' ').map(n => n[0]).join('');
   }
+
+  const userRole = (user as any)?.customClaims?.role || 'student';
+
 
   return (
     <DropdownMenu>
@@ -55,6 +59,9 @@ export function UserNav({ user }: UserNavProps) {
             <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
+            </p>
+             <p className="text-xs leading-none text-muted-foreground capitalize pt-1">
+              Role: {userRole}
             </p>
           </div>
         </DropdownMenuLabel>

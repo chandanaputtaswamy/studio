@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 import type { Notice } from '@/lib/types';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -16,17 +18,35 @@ interface DashboardClientProps {
   isLoading: boolean;
 }
 
+async function getUserRole(firestore: any, userId: string): Promise<string> {
+    const userDocRef = doc(firestore, 'users', userId);
+    const userDoc = await getDoc(userDocRef);
+    if (userDoc.exists()) {
+        return userDoc.data().role || 'student';
+    }
+    return 'student';
+}
+
 export function DashboardClient({ initialNotices, user, isLoading }: DashboardClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
+  const [userRole, setUserRole] = useState('student');
+  const firestore = useFirestore();
 
-  // The user role will be stored in a custom claim, but for now, we'll mock it.
-  const userRole = (user as any)?.customClaims?.role || 'student';
+  useEffect(() => {
+    async function fetchUserRole() {
+        if (user && firestore) {
+            const role = await getUserRole(firestore, user.uid);
+            setUserRole(role);
+        }
+    }
+    fetchUserRole();
+  }, [user, firestore]);
 
   const filteredNotices = useMemo(() => {
     return initialNotices.filter((notice) => {
-      const noticeDate = new Date(notice.createdAt);
+      const noticeDate = notice.createdAt ? new Date(notice.createdAt) : new Date();
       
       const matchesSearch = notice.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                             notice.description.toLowerCase().includes(searchQuery.toLowerCase());

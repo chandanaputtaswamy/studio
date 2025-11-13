@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -28,7 +29,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { deleteNotice } from '@/app/actions';
+import { deleteNoticeAction } from '@/app/actions';
+import { useUser } from '@/firebase';
 
 interface NoticeCardProps {
   notice: Notice;
@@ -50,7 +52,10 @@ const categoryColors: Record<NoticeCategory, string> = {
 }
 
 export function NoticeCard({ notice, userRole }: NoticeCardProps) {
-  const timeAgo = formatDistanceToNow(new Date(notice.createdAt), { addSuffix: true });
+  const timeAgo = notice.createdAt ? formatDistanceToNow(new Date(notice.createdAt), { addSuffix: true }) : 'just now';
+  const { user } = useUser();
+
+  const canEdit = userRole === 'faculty' && user && user.uid === notice.postedBy;
 
   return (
     <Card className="flex flex-col h-full transform transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
@@ -63,7 +68,7 @@ export function NoticeCard({ notice, userRole }: NoticeCardProps) {
                 </Badge>
                 <CardTitle className="mt-4 font-headline text-xl">{notice.title}</CardTitle>
             </div>
-          {userRole === 'faculty' && (
+          {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
@@ -82,7 +87,7 @@ export function NoticeCard({ notice, userRole }: NoticeCardProps) {
                   onSelect={async (e) => {
                     e.preventDefault();
                     if(confirm('Are you sure you want to delete this notice?')) {
-                      // await deleteNotice(notice.id);
+                      await deleteNoticeAction(notice.id);
                     }
                   }}
                 >

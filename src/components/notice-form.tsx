@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Wand2, Loader2, Upload } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useUser } from '@/firebase';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -41,6 +42,7 @@ const formSchema = z.object({
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
   category: z.enum(noticeCategories, { required_error: 'Please select a category.' }),
   file: z.instanceof(File).optional(),
+  postedBy: z.string(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -65,6 +67,7 @@ export function NoticeForm({ notice }: NoticeFormProps) {
   const [isCategorizing, setIsCategorizing] = useState(false);
   const [fileName, setFileName] = useState(notice?.fileName || '');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user } = useUser();
 
   const [state, formAction] = useFormState(createOrUpdateNotice, { message: '' });
 
@@ -75,8 +78,15 @@ export function NoticeForm({ notice }: NoticeFormProps) {
       title: notice?.title || '',
       description: notice?.description || '',
       category: notice?.category,
+      postedBy: user?.uid,
     },
   });
+
+   useEffect(() => {
+    if (user) {
+      form.setValue('postedBy', user.uid);
+    }
+  }, [user, form]);
 
   const handleAutoCategorize = async () => {
     setIsCategorizing(true);
@@ -109,9 +119,14 @@ export function NoticeForm({ notice }: NoticeFormProps) {
     }
   };
 
+  if (!user) {
+    return <p>You must be logged in to create a notice.</p>;
+  }
+
   return (
     <Form {...form}>
       <form action={formAction} className="space-y-8">
+        <input type="hidden" name="postedBy" value={user.uid} />
         {notice && <input type="hidden" name="id" value={notice.id} />}
         
         <FormField

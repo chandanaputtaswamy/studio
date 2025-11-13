@@ -1,3 +1,5 @@
+import type { Timestamp } from "firebase/firestore";
+
 export type UserRole = 'student' | 'faculty';
 
 export type User = {
@@ -20,6 +22,6 @@ export type Notice = {
   fileUrl?: string;
   fileName?: string;
   postedBy: string; // User ID
-  createdAt: string; // ISO date string
+  createdAt: string; // Should be a server timestamp on write
   updatedAt: string;
 };

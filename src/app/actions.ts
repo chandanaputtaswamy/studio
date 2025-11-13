@@ -1,23 +1,20 @@
 'use server';
 
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { formatISO } from 'date-fns';
-import type { Notice, NoticeCategory, UserRole } from './types';
-import { categorizeNotice } from '@/ai/flows/categorize-notices';
 import { getFirestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 
-// This import is temporary, will be replaced with real auth
-// import { getCurrentUser as getMockCurrentUser } from '@/lib/auth';
-
+import { categorizeNotice } from '@/ai/flows/categorize-notices';
+import type { NoticeCategory } from '@/app/types';
 
 // This is a placeholder as we transition away from mock data
 async function getCurrentUser() {
-    // In a real app, this would get the user from a session
-    return { id: 'user-1', role: 'faculty' };
+    // In a real app, this would get the user from a session or token
+    // For now, let's assume we can get the UID from somewhere
+    // This part will need to be replaced with real auth context
+    return { id: 'user-1' }; // This is not secure and just for demonstration
 }
 
 
@@ -26,6 +23,7 @@ const NoticeSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters long.'),
   description: z.string().min(10, 'Description must be at least 10 characters long.'),
   category: z.enum(['Academic', 'Exams', 'Events', 'Placement']),
+  postedBy: z.string(),
 });
 
 export type FormState = {
@@ -41,11 +39,17 @@ async function handleNoticeAction(
   prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
+  const user = await getCurrentUser(); // This is not correct, needs auth context.
+   if (!user) {
+    return { message: 'Authentication error.' };
+  }
+
   const validatedFields = NoticeSchema.safeParse({
     id: formData.get('id') as string,
     title: formData.get('title') as string,
     description: formData.get('description') as string,
     category: formData.get('category') as NoticeCategory,
+    postedBy: formData.get('postedBy') as string,
   });
 
   if (!validatedFields.success) {
@@ -54,24 +58,24 @@ async function handleNoticeAction(
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
-  const user = await getCurrentUser();
-  if (!user) {
-    return { message: 'Authentication error.' };
-  }
 
-
-  const { id, title, description, category } = validatedFields.data;
+  const { id, title, description, category, postedBy } = validatedFields.data;
   const file = formData.get('file') as File;
 
-  const newNoticeData = {
+  const newNoticeData: any = {
     title,
     description,
     category,
-    postedBy: user.id, // Real user ID
+    postedBy,
     updatedAt: FieldValue.serverTimestamp(),
-    fileName: file && file.size > 0 ? file.name : null,
-    fileUrl: file && file.size > 0 ? '#' : null, // Placeholder, upload logic needed
   };
+
+  // In a real app, you would handle file uploads to a storage service like Firebase Storage
+  // and get a URL.
+  if (file && file.size > 0) {
+    newNoticeData.fileName = file.name;
+    newNoticeData.fileUrl = '#'; // Placeholder for uploaded file URL
+  }
 
   try {
     const db = getFirestore();
@@ -80,10 +84,8 @@ async function handleNoticeAction(
       await noticeRef.update(newNoticeData);
     } else {
       const noticeRef = db.collection('notices').doc();
-      await noticeRef.set({
-        ...newNoticeData,
-        createdAt: FieldValue.serverTimestamp(),
-      });
+      newNoticeData.createdAt = FieldValue.serverTimestamp();
+      await noticeRef.set(newNoticeData);
     }
   } catch (e: any) {
     return { message: 'An unexpected error occurred: ' + e.message };
@@ -97,15 +99,15 @@ export async function createOrUpdateNotice(prevState: FormState, formData: FormD
   return handleNoticeAction(prevState, formData);
 }
 
-export async function deleteNotice(id: string) {
+export async function deleteNoticeAction(id: string) {
   try {
     const db = getFirestore();
     await db.collection('notices').doc(id).delete();
   } catch (e) {
       // For the user, we just want to continue
+      console.error("Failed to delete notice: ", e);
   }
   revalidatePath('/');
-  redirect('/');
 }
 
 
