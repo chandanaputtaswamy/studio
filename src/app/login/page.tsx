@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useAuth, useUser } from '@/firebase';
 import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { useEffect } from 'react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +45,6 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [signInError, setSignInError] = useState<string | null>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -60,26 +60,30 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  useEffect(() => {
-    if (signInError) {
-      toast({
-        variant: 'destructive',
-        title: 'Sign-in Failed',
-        description: signInError,
-      });
-      setIsLoading(false);
-      setSignInError(null);
-    }
-  }, [signInError, toast]);
-
   const onSubmit = (data: FormData) => {
     setIsLoading(true);
     if (!auth) {
-      setSignInError('Authentication service not available. Please try again later.');
+      toast({
+          variant: 'destructive',
+          title: 'Sign-in Failed',
+          description: 'Authentication service not available. Please try again later.',
+      });
+      setIsLoading(false);
       return;
     }
-    // Use the non-blocking sign-in function
-    initiateEmailSignIn(auth, data.email, data.password);
+    // Use the non-blocking sign-in function.
+    // The onAuthStateChanged listener in the Firebase provider will handle the redirect.
+    signInWithEmailAndPassword(auth, data.email, data.password)
+      .catch((error) => {
+        // The onAuthStateChanged listener will not catch auth errors,
+        // so we handle them here to show a toast.
+        toast({
+          variant: 'destructive',
+          title: 'Sign-in Failed',
+          description: 'Invalid email or password. Please try again.',
+        });
+        setIsLoading(false);
+      });
   };
   
   if (isUserLoading || user) {
