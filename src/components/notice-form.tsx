@@ -41,8 +41,10 @@ const formSchema = z.object({
   title: z.string().min(5, { message: 'Title must be at least 5 characters long.' }),
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
   category: z.enum(noticeCategories, { required_error: 'Please select a category.' }),
-  file: z.instanceof(File).optional(),
+  file: z.any().optional(),
   postedBy: z.string(),
+  existingFileUrl: z.string().optional(),
+  existingFileName: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -79,6 +81,8 @@ export function NoticeForm({ notice }: NoticeFormProps) {
       description: notice?.description || '',
       category: notice?.category,
       postedBy: user?.uid,
+      existingFileUrl: notice?.fileUrl,
+      existingFileName: notice?.fileName,
     },
   });
 
@@ -87,6 +91,16 @@ export function NoticeForm({ notice }: NoticeFormProps) {
       form.setValue('postedBy', user.uid);
     }
   }, [user, form]);
+  
+  useEffect(() => {
+    if(state.message && !state.errors) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: state.message,
+        });
+    }
+  }, [state])
 
   const handleAutoCategorize = async () => {
     setIsCategorizing(true);
@@ -128,6 +142,8 @@ export function NoticeForm({ notice }: NoticeFormProps) {
       <form action={formAction} className="space-y-8">
         <input type="hidden" name="postedBy" value={user.uid} />
         {notice && <input type="hidden" name="id" value={notice.id} />}
+        {notice?.fileUrl && <input type="hidden" name="existingFileUrl" value={notice.fileUrl} />}
+        {notice?.fileName && <input type="hidden" name="existingFileName" value={notice.fileName} />}
         
         <FormField
           control={form.control}
@@ -189,7 +205,7 @@ export function NoticeForm({ notice }: NoticeFormProps) {
               type="button"
               variant="outline"
               onClick={handleAutoCategorize}
-              disabled={isCategorizing}
+              disabled={isCategorizing || !form.watch('title') || !form.watch('description')}
             >
               {isCategorizing ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -215,6 +231,7 @@ export function NoticeForm({ notice }: NoticeFormProps) {
                     ref={fileInputRef}
                     onChange={handleFileChange}
                     accept="application/pdf,image/*"
+                    name="file"
                   />
                   <Button 
                     type="button" 
@@ -222,7 +239,7 @@ export function NoticeForm({ notice }: NoticeFormProps) {
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="mr-2 h-4 w-4" />
-                    Upload File
+                    {fileName ? 'Change File' : 'Upload File'}
                   </Button>
                 </>
               </FormControl>
@@ -231,10 +248,6 @@ export function NoticeForm({ notice }: NoticeFormProps) {
             </FormItem>
           )}
         />
-
-        {state.message && !state.errors && (
-          <div className="text-destructive text-sm">{state.message}</div>
-        )}
 
         <div className="flex justify-end">
           <SubmitButton isEditing={!!notice} />

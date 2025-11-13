@@ -14,7 +14,7 @@ export function NoticeList({ notices, userRole }: NoticeListProps) {
         <FileQuestion className="mx-auto h-12 w-12 text-muted-foreground" />
         <h3 className="mt-4 text-lg font-semibold">No Notices Found</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Try adjusting your search or filter criteria.
+          Try adjusting your search or filter criteria, or check back later.
         </p>
       </div>
     );
