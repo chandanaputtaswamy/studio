@@ -6,8 +6,9 @@ import { Eye, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useUser } from '@/firebase';
+import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -40,8 +41,10 @@ type FormData = z.infer<typeof formSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -51,29 +54,41 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = async (data: FormData) => {
-    setIsLoading(true);
-    if (!auth) {
-        toast({
-            variant: 'destructive',
-            title: 'Sign-in Failed',
-            description: 'Authentication service not available. Please try again later.',
-        });
-        setIsLoading(false);
-        return;
-    }
-    try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
+  useEffect(() => {
+    if (!isUserLoading && user) {
       router.push('/');
-    } catch (error: any) {
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    if (signInError) {
       toast({
         variant: 'destructive',
         title: 'Sign-in Failed',
-        description: error.message || 'An unknown error occurred.',
+        description: signInError,
       });
       setIsLoading(false);
+      setSignInError(null);
     }
+  }, [signInError, toast]);
+
+  const onSubmit = (data: FormData) => {
+    setIsLoading(true);
+    if (!auth) {
+      setSignInError('Authentication service not available. Please try again later.');
+      return;
+    }
+    // Use the non-blocking sign-in function
+    initiateEmailSignIn(auth, data.email, data.password);
   };
+  
+  if (isUserLoading || user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-secondary p-4">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-secondary p-4">
