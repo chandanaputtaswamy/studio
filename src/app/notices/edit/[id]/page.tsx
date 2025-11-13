@@ -31,31 +31,39 @@ export default function EditNoticePage() {
   const [isLoading, setIsLoading] = useState(true);
   
   useEffect(() => {
-    if (isUserLoading) return;
+    if (isUserLoading || isLoadingNotice) return;
+    
     if (!user) {
       router.push('/login');
       return;
     }
 
+    if (!notice) {
+        setIsLoading(false);
+        return;
+    }
+
     const checkRoleAndOwnership = async () => {
-      if (firestore && notice) {
-        const userDoc = await getDoc(doc(firestore, 'users', user.uid));
-        // A faculty member can edit a notice they posted
-        if (userDoc.exists() && userDoc.data().role === 'faculty' && notice.postedBy === user.uid) {
-          setIsAuthorized(true);
-        } else {
-          router.push('/');
+      if (firestore) {
+        try {
+            const userDoc = await getDoc(doc(firestore, 'users', user.uid));
+            if (userDoc.exists() && userDoc.data().role === 'faculty' && notice.postedBy === user.uid) {
+              setIsAuthorized(true);
+            } else {
+              router.push('/');
+            }
+        } catch (error) {
+            console.error("Error checking authorization:", error);
+            router.push('/');
         }
       }
-       if(!isLoadingNotice) {
-        setIsLoading(false);
-       }
+      setIsLoading(false);
     };
 
     checkRoleAndOwnership();
-  }, [user, isUserLoading, firestore, router, notice, isLoadingNotice]);
+  }, [user, isUserLoading, firestore, router, notice, isLoadingNotice, id]);
 
-  if (isLoading || isLoadingNotice) {
+  if (isLoading || isUserLoading || isLoadingNotice) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -70,7 +78,12 @@ export default function EditNoticePage() {
   if (!isAuthorized) {
      return (
       <div className="flex min-h-screen items-center justify-center">
-        <p>You are not authorized to edit this notice.</p>
+        <Card>
+            <CardHeader>
+                <CardTitle>Not Authorized</CardTitle>
+                <CardDescription>You do not have permission to edit this notice.</CardDescription>
+            </CardHeader>
+        </Card>
       </div>
     );
   }

@@ -22,6 +22,6 @@ export type Notice = {
   fileUrl?: string;
   fileName?: string;
   postedBy: string; // User ID
-  createdAt: string; // Should be a server timestamp on write
+  createdAt: string; 
   updatedAt: string;
 };

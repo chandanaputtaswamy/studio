@@ -39,7 +39,7 @@ export default function NewNoticePage() {
     checkRole();
   }, [user, isUserLoading, firestore, router]);
 
-  if (isLoading || !isAuthorized) {
+  if (isLoading || isUserLoading || !isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />

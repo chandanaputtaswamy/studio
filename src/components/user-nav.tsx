@@ -1,9 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,21 @@ interface UserNavProps {
 export function UserNav({ user }: UserNavProps) {
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
+  const [userRole, setUserRole] = useState('student');
+  
+  useEffect(() => {
+    async function fetchUserRole() {
+        if (user && firestore) {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+                setUserRole(userDoc.data().role || 'student');
+            }
+        }
+    }
+    fetchUserRole();
+  }, [user, firestore]);
   
   if (!user) {
     return null;
@@ -37,11 +54,12 @@ export function UserNav({ user }: UserNavProps) {
   
   const getInitials = (name: string | null | undefined) => {
     if (!name) return '??';
-    return name.split(' ').map(n => n[0]).join('');
+    const names = name.split(' ');
+    if (names.length > 1) {
+        return `${names[0][0]}${names[names.length - 1][0]}`;
+    }
+    return names[0].substring(0, 2).toUpperCase();
   }
-
-  const userRole = (user as any)?.customClaims?.role || 'student';
-
 
   return (
     <DropdownMenu>

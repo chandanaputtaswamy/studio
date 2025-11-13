@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { getStorage } from 'firebase-admin/storage';
 import { categorizeNotice } from '@/ai/flows/categorize-notices';
-import type { NoticeCategory } from './types';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import type { NoticeCategory } from './lib/types';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase';
+
 
 const NoticeSchema = z.object({
   id: z.string().optional(),
@@ -27,6 +29,7 @@ export type FormState = {
 };
 
 async function handleNoticeAction(prevState: FormState, formData: FormData): Promise<FormState> {
+  const { firestore } = initializeFirebase();
   const validatedFields = NoticeSchema.safeParse({
     id: formData.get('id') as string,
     title: formData.get('title') as string,
@@ -49,37 +52,29 @@ async function handleNoticeAction(prevState: FormState, formData: FormData): Pro
   let fileName = formData.get('existingFileName') as string || undefined;
 
   if (file && file.size > 0) {
-    // In a real app, you would handle file uploads to a storage service like Firebase Storage
-    // and get a URL. This is a placeholder.
     fileName = file.name;
-    fileUrl = '#'; // Placeholder for uploaded file URL
+    fileUrl = '#'; 
   }
 
   const noticeData = {
     ...data,
     fileName,
     fileUrl,
+    updatedAt: serverTimestamp(),
   };
 
-  // This part of the code will not work as is because it's using firebase-admin
-  // in a client-side action. This needs to be refactored to use the client SDK.
-  // For now, we are providing a temporary fix.
-
-  // The following code is for demonstration and will need to be replaced with 
-  // actual client-side Firebase calls.
   try {
-    const db = getFirestore();
     if (id) {
-      const noticeRef = db.collection('notices').doc(id);
-      await noticeRef.update({ ...noticeData, updatedAt: FieldValue.serverTimestamp() });
+        updateDocumentNonBlocking(doc(firestore, 'notices', id), noticeData);
     } else {
-      const noticeRef = db.collection('notices').doc();
-      await noticeRef.set({ ...noticeData, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        const docWithTimestamp = {
+            ...noticeData,
+            createdAt: serverTimestamp()
+        };
+        addDocumentNonBlocking(collection(firestore, 'notices'), docWithTimestamp);
     }
   } catch (e: any) {
-    // This will likely fail.
-    console.error("Error in handleNoticeAction:", e);
-    return { message: 'Server action failed. This operation needs to be moved to the client.' };
+    return { message: `Server action failed: ${e.message}` };
   }
 
 
@@ -93,10 +88,9 @@ export async function createOrUpdateNotice(prevState: FormState, formData: FormD
 }
 
 export async function deleteNoticeAction(id: string) {
-  // This will also fail if not run in a secure server environment.
+    const { firestore } = initializeFirebase();
   try {
-    const db = getFirestore();
-    await db.collection('notices').doc(id).delete();
+    deleteDocumentNonBlocking(doc(firestore, 'notices', id));
   } catch (e) {
       console.error("Failed to delete notice: ", e);
   }

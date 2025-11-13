@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 
 import type { Notice } from '@/lib/types';
@@ -19,10 +19,15 @@ interface DashboardClientProps {
 }
 
 async function getUserRole(firestore: any, userId: string): Promise<string> {
-    const userDocRef = doc(firestore, 'users', userId);
-    const userDoc = await getDoc(userDocRef);
-    if (userDoc.exists()) {
-        return userDoc.data().role || 'student';
+    if (!firestore || !userId) return 'student';
+    try {
+        const userDocRef = doc(firestore, 'users', userId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+            return userDoc.data().role || 'student';
+        }
+    } catch (error) {
+        console.error("Error fetching user role:", error);
     }
     return 'student';
 }

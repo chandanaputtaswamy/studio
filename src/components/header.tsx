@@ -1,3 +1,4 @@
+'use client';
 import { Logo } from './logo';
 import { UserNav } from './user-nav';
 import { useUser } from '@/firebase';
