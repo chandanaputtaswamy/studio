@@ -15,6 +15,7 @@ export async function autoCategorizeAction(
 
   try {
     const result = await categorizeNotice({ title, description });
+    revalidatePath('/new');
     return { category: result.category, error: null };
   } catch (error) {
     console.error('AI categorization failed:', error);

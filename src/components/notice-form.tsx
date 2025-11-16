@@ -107,7 +107,7 @@ export function NoticeForm() {
     const newNotice = {
         ...data,
         id: uuidv4(),
-        postedBy: 'anonymous_user',
+        postedBy: 'anonymous_user', // Since there is no auth
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };
@@ -119,6 +119,7 @@ export function NoticeForm() {
             description: 'Your notice has been successfully posted to the board.',
         });
         router.push('/');
+        router.refresh();
       })
       .catch((err) => {
         toast({
