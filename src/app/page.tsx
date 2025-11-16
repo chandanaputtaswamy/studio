@@ -1,7 +1,8 @@
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { useState, useEffect } from 'react';
+import { useFirestore } from '@/firebase';
+import { collection, query, orderBy, onSnapshot, Unsubscribe } from 'firebase/firestore';
 
 import { Header } from '@/components/header';
 import { NoticeList } from '@/components/notice-list';
@@ -10,13 +11,29 @@ import type { Notice } from '@/lib/types';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
+  const [notices, setNotices] = useState<Notice[] | null>(null);
+  const [isLoadingNotices, setIsLoadingNotices] = useState(true);
 
-  const noticesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'notices'), orderBy('createdAt', 'desc'));
+  useEffect(() => {
+    if (!firestore) return;
+
+    const noticesQuery = query(collection(firestore, 'notices'), orderBy('createdAt', 'desc'));
+    
+    const unsubscribe: Unsubscribe = onSnapshot(noticesQuery, (snapshot) => {
+      const noticesData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Notice[];
+      setNotices(noticesData);
+      setIsLoadingNotices(false);
+    }, (error) => {
+      console.error("Error fetching notices:", error);
+      setIsLoadingNotices(false);
+      setNotices([]); // Set to empty array on error
+    });
+
+    return () => unsubscribe();
   }, [firestore]);
-
-  const { data: notices, isLoading: isLoadingNotices } = useCollection<Notice>(noticesQuery);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">

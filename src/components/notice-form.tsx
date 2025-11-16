@@ -31,8 +31,8 @@ import { useToast } from '@/hooks/use-toast';
 import { noticeCategories } from '@/lib/types';
 import { autoCategorizeAction } from '@/app/actions';
 
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 
 const noticeFormSchema = z.object({
@@ -92,7 +92,7 @@ export function NoticeForm() {
     setIsCategorizing(false);
   };
 
-  const onSubmit = (data: NoticeFormValues) => {
+  const onSubmit = async (data: NoticeFormValues) => {
     if (!firestore) {
         toast({
             variant: 'destructive',
@@ -102,36 +102,37 @@ export function NoticeForm() {
         return;
     }
     setIsSubmitting(true);
-    const noticesCollection = collection(firestore, 'notices');
     
-    const newNotice = {
-        ...data,
-        id: uuidv4(),
-        postedBy: 'anonymous_user', // Since there is no auth
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-    };
+    try {
+        const noticesCollection = collection(firestore, 'notices');
+        
+        const newNotice = {
+            ...data,
+            id: uuidv4(),
+            postedBy: 'anonymous_user', // Since there is no auth
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
 
-    addDocumentNonBlocking(noticesCollection, newNotice)
-      .then(() => {
+        await addDoc(noticesCollection, newNotice);
+        
         toast({
             title: 'Notice Posted!',
             description: 'Your notice has been successfully posted to the board.',
         });
         router.push('/');
         router.refresh();
-      })
-      .catch((err) => {
+
+    } catch (err) {
         toast({
           variant: 'destructive',
           title: 'Failed to post notice',
           description: 'An error occurred while saving the notice. Please try again.',
         });
         console.error('Error adding document: ', err);
-      })
-      .finally(() => {
+    } finally {
         setIsSubmitting(false);
-      });
+    }
   };
 
   return (
