@@ -162,7 +162,7 @@ export function NoticeForm() {
             <FormItem>
               <FormLabel>Category</FormLabel>
                 <div className="flex items-center gap-2">
-                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                         <SelectTrigger>
                             <SelectValue placeholder="Select a category" />

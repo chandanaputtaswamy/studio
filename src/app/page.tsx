@@ -23,7 +23,7 @@ export default function DashboardPage() {
       <Header />
       <main className="flex-1 p-4 sm:p-6 md:p-8">
         {isLoadingNotices || !notices ? (
-           <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background">
+           <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-center bg-background">
              <Loader2 className="h-12 w-12 animate-spin text-primary" />
              <p className="mt-4 text-muted-foreground">Loading Notices...</p>
            </div>
