@@ -92,8 +92,7 @@
         "category",
         "postedBy",
         "createdAt",
-        "updatedAt"
-      ]
+        "updatedAt"      ]
     }
   },
   "auth": {
