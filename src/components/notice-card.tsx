@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import {
   BookOpen,
@@ -7,9 +6,6 @@ import {
   PartyPopper,
   Briefcase,
   Download,
-  MoreVertical,
-  Edit,
-  Trash2,
 } from 'lucide-react';
 
 import type { Notice, NoticeCategory } from '@/lib/types';
@@ -23,18 +19,9 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { deleteNoticeAction } from '@/app/actions';
-import { useUser } from '@/firebase';
 
 interface NoticeCardProps {
   notice: Notice;
-  userRole: 'student' | 'faculty';
 }
 
 const categoryIcons: Record<NoticeCategory, React.ReactNode> = {
@@ -51,11 +38,8 @@ const categoryColors: Record<NoticeCategory, string> = {
     Placement: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
 }
 
-export function NoticeCard({ notice, userRole }: NoticeCardProps) {
+export function NoticeCard({ notice }: NoticeCardProps) {
   const timeAgo = notice.createdAt ? formatDistanceToNow(new Date(notice.createdAt), { addSuffix: true }) : 'just now';
-  const { user } = useUser();
-
-  const canEdit = userRole === 'faculty' && user && user.uid === notice.postedBy;
 
   return (
     <Card className="flex flex-col h-full transform transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
@@ -68,35 +52,6 @@ export function NoticeCard({ notice, userRole }: NoticeCardProps) {
                 </Badge>
                 <CardTitle className="mt-4 font-headline text-xl">{notice.title}</CardTitle>
             </div>
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/notices/edit/${notice.id}`} className="flex items-center">
-                    <Edit className="mr-2 h-4 w-4" />
-                    <span>Edit</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  className="text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-900/50"
-                  onSelect={async (e) => {
-                    e.preventDefault();
-                    if(confirm('Are you sure you want to delete this notice?')) {
-                      await deleteNoticeAction(notice.id);
-                    }
-                  }}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  <span>Delete</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
         </div>
       </CardHeader>
       <CardContent className="flex-grow">

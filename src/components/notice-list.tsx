@@ -4,10 +4,9 @@ import { FileQuestion } from 'lucide-react';
 
 interface NoticeListProps {
   notices: Notice[];
-  userRole: 'student' | 'faculty';
 }
 
-export function NoticeList({ notices, userRole }: NoticeListProps) {
+export function NoticeList({ notices }: NoticeListProps) {
   if (notices.length === 0) {
     return (
       <div className="text-center py-16 border-2 border-dashed rounded-lg">
@@ -23,7 +22,7 @@ export function NoticeList({ notices, userRole }: NoticeListProps) {
   return (
     <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
       {notices.map((notice) => (
-        <NoticeCard key={notice.id} notice={notice} userRole={userRole} />
+        <NoticeCard key={notice.id} notice={notice} />
       ))}
     </div>
   );
