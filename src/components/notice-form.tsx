@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { noticeCategories } from '@/lib/types';
+import { noticeCategories, type NoticeCategory } from '@/lib/types';
 import { autoCategorizeAction } from '@/app/actions';
 
 import { useFirestore, addDocumentNonBlocking } from '@/firebase';
