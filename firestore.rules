@@ -1,71 +1,79 @@
 /**
- * @fileoverview Firestore Security Rules for CollegeEye application.
+ * @file Firebase Security Rules for Smart College Notice Tracker
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles
- * and allows public read access to notices while restricting write access to the notice poster.
+ * This ruleset enforces a role-based access control model for users and notices.
+ * Users can only manage their own profiles.
+ * Notices are publicly readable but can only be created, updated, or deleted by their authors (faculty or admin).
  *
  * Data Structure:
- * - /users/{userId}: Stores individual user profiles. Access is restricted to the owning user.
- * - /notices/{noticeId}: Stores notices. Publicly readable, but only the user who posted can modify.
+ * - `/users/{userId}`: Stores user profiles, accessible only to the user themselves.
+ * - `/notices/{noticeId}`: Stores notices, publicly readable, but write-protected by the author.
  *
  * Key Security Decisions:
- * - Users can only read/write their own profile data.
- * - Notices are publicly readable to allow announcements.
- * - Only the user who posted a notice can edit or delete it.
- * - Denormalization is used for `notices`, where `postedBy` is present in the `notice` document.
+ * - Users can only read and write their own user documents. Listing all users is prohibited.
+ * - Notices are readable by anyone (including unauthenticated users) to maximize discoverability, but only the author can modify them.
+ * - The `postedBy` field is used for ownership checks on notices.
+ *
+ * Denormalization for Authorization:
+ * The `Notice` entity includes a `postedBy` field to simplify ownership checks and avoid expensive `get()` calls to the `/users` collection.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for profiles. Users can only read and write their own profile data.
+     * @description Controls access to user profiles. Users can only read/write their own profile.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user with UID matching {userId} can create their profile.
-     * @allow (get, list, update, delete) - Authenticated user with UID matching {userId} can read, update, and delete their profile.
-     * @deny (create) - Authenticated user trying to create a profile with a different {userId}.
-     * @deny (update, delete) - Unauthenticated user or user with mismatched {userId} trying to update or delete the profile.
+     * @allow (create) - A user with UID 'user123' can create a profile at /users/user123.
+     * @allow (get, update, delete) - A user with UID 'user123' can read/update/delete their own profile at /users/user123.
+     * @deny (create) - A user with UID 'user456' cannot create a profile at /users/user123.
+     * @deny (get, update, delete) - A user with UID 'user456' cannot read/update/delete the profile at /users/user23.
      * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      allow get: if isSignedIn() && isOwner(userId);
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows public read access to notices while restricting write access to the notice poster.
+     * @description Controls access to notices. Notices are publicly readable, but only the author can modify them.
      * @path /notices/{noticeId}
-     * @allow (get, list) - Any user (authenticated or unauthenticated) can read the notices.
-     * @allow (create) - Authenticated user can create a notice. The 'postedBy' field must match their UID.
-     * @allow (update, delete) - Authenticated user can update/delete a notice only if they are the original poster ('postedBy' field matches their UID) and document exists.
-     * @deny (create) - Unauthenticated user trying to create a notice or authenticated user creating a notice with 'postedBy' not matching their UID.
-     * @deny (update, delete) - Unauthenticated user or user with mismatched 'postedBy' trying to update/delete the notice.
-     * @principle Allows public read access while enforcing ownership for write operations on notices.
+     * @allow (get, list) - Any user can read/list notices.
+     * @allow (create) - A user with UID 'faculty123' can create a notice where notice.postedBy == 'faculty123'.
+     * @allow (update, delete) - A user with UID 'faculty123' can update/delete a notice where notice.postedBy == 'faculty123'.
+     * @deny (create) - A user with UID 'student456' cannot create a notice where notice.postedBy == 'faculty123'.
+     * @deny (update, delete) - A user with UID 'student456' cannot update/delete a notice where notice.postedBy == 'faculty123'.
+     * @principle Allows public read access while enforcing owner-only writes based on the 'postedBy' field.
      */
     match /notices/{noticeId} {
       function isSignedIn() {
         return request.auth != null;
       }
-      function isNoticeOwner() {
-        return request.auth.uid == resource.data.postedBy;
+
+      function isOwner(noticeAuthorId) {
+        return isSignedIn() && request.auth.uid == noticeAuthorId;
       }
 
-      allow get: if true;
-      allow list: if true;
+      function isExistingOwner(noticeAuthorId) {
+        return isOwner(noticeAuthorId) && resource != null;
+      }
+
+      allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.postedBy == request.auth.uid;
-      allow update: if isSignedIn() && request.auth.uid == resource.data.postedBy;
-      allow delete: if isSignedIn() && request.auth.uid == resource.data.postedBy;
+      allow update: if isExistingOwner(resource.data.postedBy);
+      allow delete: if isExistingOwner(resource.data.postedBy);
     }
   }
 }

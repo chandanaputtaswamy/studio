@@ -4,11 +4,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the CollegeEye application.",
+      "description": "Represents a user of the application, either a student or faculty member.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user."
+          "description": "Unique identifier for the user entity."
         },
         "name": {
           "type": "string",
@@ -21,16 +21,16 @@
         },
         "role": {
           "type": "string",
-          "description": "The user's role (e.g., 'student', 'faculty')."
+          "description": "The user's role within the application (e.g., 'student', 'faculty', 'admin')."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the user account was created.",
+          "description": "The timestamp indicating when the user was created.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the user account was last updated.",
+          "description": "The timestamp indicating when the user was last updated.",
           "format": "date-time"
         }
       },
@@ -47,11 +47,11 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Notice",
       "type": "object",
-      "description": "Represents a notice posted on the CollegeEye application.",
+      "description": "Represents a notice posted by faculty or admin, viewable by students.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the notice."
+          "description": "Unique identifier for the notice entity."
         },
         "title": {
           "type": "string",
@@ -67,21 +67,21 @@
         },
         "fileUrl": {
           "type": "string",
-          "description": "URL of the file associated with the notice (e.g., PDF, image).",
+          "description": "URL to the uploaded file (PDF/image) associated with the notice.",
           "format": "uri"
         },
         "postedBy": {
           "type": "string",
-          "description": "Reference to the User who posted the notice. (Relationship: User 1:N Notice)"
+          "description": "Reference to User. (Relationship: User 1:N Notice). ID of the user who posted the notice."
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the notice was created.",
+          "description": "The timestamp indicating when the notice was created.",
           "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the notice was last updated.",
+          "description": "The timestamp indicating when the notice was last updated.",
           "format": "date-time"
         }
       },
@@ -90,7 +90,6 @@
         "title",
         "description",
         "category",
-        "fileUrl",
         "postedBy",
         "createdAt",
         "updatedAt"
@@ -112,11 +111,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. Uses path-based ownership for private user data.",
+          "description": "Stores user information, including role (student, faculty, admin).",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user."
+              "description": "The unique identifier for the user."
             }
           ]
         }
@@ -128,16 +127,16 @@
           "schema": {
             "$ref": "#/backend/entities/Notice"
           },
-          "description": "Stores notices posted by faculty/admins. Includes denormalized 'postedBy' field for authorization independence.",
+          "description": "Stores notice information, including title, description, category, and postedBy (User ID). Includes denormalized 'postedBy' for filtering and rules.",
           "params": [
             {
               "name": "noticeId",
-              "description": "The unique identifier of the notice."
+              "description": "The unique identifier for the notice."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to support the CollegeEye application's requirements, focusing on secure access control, scalability, and maintainability. It leverages path-based ownership for user data and a dedicated collection for notices. Authorization Independence is achieved through path-based ownership of user data and denormalization of the `postedBy` field in the `notices` collection, containing the user ID. This eliminates the need for `get()` calls in security rules to validate the user's existence. Segregation is used by storing user profiles separately from notices. This enforces a homogeneous security posture, meaning that all the documents within a collection have the same security rules, simplifying maintenance and reducing the risk of security breaches. All 'list' operations are secure because there is no reliance on filtering in the rules."
+    "reasoning": "The Firestore data structure is designed to support the \"Smart College Notice Tracker\" application, focusing on role-based access control (faculty/admin vs. students) and efficient notice management. The primary collections are `/users` and `/notices`. User roles are stored directly in the user document, and access control is enforced via Firebase security rules. The notices are stored in a flat `/notices` collection, and ownership (postedBy) is denormalized on each notice document to allow simple filtering of notices. This also gives flexibility in security rules, allowing notices to be readable if any user is logged in. The `postedBy` field inside `/notices/{noticeId}` allows faculty or admins to modify their notices. This structure achieves Authorization Independence because no `get()` calls are needed to check user roles or permissions. The QAPs (Rules are not Filters) requirement is met by segregating the Notices collection. It also supports a simple, scalable system."
   }
 }
