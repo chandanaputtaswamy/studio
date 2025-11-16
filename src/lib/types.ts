@@ -1,14 +1,3 @@
-import type { Timestamp } from "firebase/firestore";
-
-export type UserRole = 'student' | 'faculty';
-
-export type User = {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  avatar: string;
-};
 
 export type NoticeCategory = 'Academic' | 'Exams' | 'Events' | 'Placement';
 
@@ -19,8 +8,6 @@ export type Notice = {
   title: string;
   description: string;
   category: NoticeCategory;
-  fileUrl?: string;
-  fileName?: string;
   postedBy: string; // User ID
   createdAt: string; 
   updatedAt: string;

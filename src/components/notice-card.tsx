@@ -5,7 +5,7 @@ import {
   CalendarCheck,
   PartyPopper,
   Briefcase,
-  Download,
+  FileQuestion,
 } from 'lucide-react';
 
 import type { Notice, NoticeCategory } from '@/lib/types';
@@ -18,7 +18,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 
 interface NoticeCardProps {
   notice: Notice;
@@ -47,7 +46,7 @@ export function NoticeCard({ notice }: NoticeCardProps) {
         <div className="flex justify-between items-start">
             <div>
                 <Badge className={`flex items-center gap-2 w-fit ${categoryColors[notice.category]}`}>
-                  {categoryIcons[notice.category]}
+                  {categoryIcons[notice.category] || <FileQuestion className="h-4 w-4" />}
                   <span>{notice.category}</span>
                 </Badge>
                 <CardTitle className="mt-4 font-headline text-xl">{notice.title}</CardTitle>
@@ -59,14 +58,6 @@ export function NoticeCard({ notice }: NoticeCardProps) {
       </CardContent>
       <CardFooter className="flex justify-between items-center text-sm text-muted-foreground">
         <span>{timeAgo}</span>
-        {notice.fileUrl && (
-          <Button variant="outline" size="sm" asChild>
-            <a href={notice.fileUrl} download={notice.fileName}>
-              <Download className="mr-2 h-4 w-4" />
-              {notice.fileName || 'Download'}
-            </a>
-          </Button>
-        )}
       </CardFooter>
     </Card>
   );

@@ -107,19 +107,30 @@ export function NoticeForm() {
     const newNotice = {
         ...data,
         id: uuidv4(),
-        postedBy: 'anonymous', // Since no auth
+        postedBy: 'anonymous_user',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };
 
-    addDocumentNonBlocking(noticesCollection, newNotice);
-    
-    toast({
-        title: 'Notice Posted!',
-        description: 'Your notice has been successfully posted to the board.',
-    });
-
-    router.push('/');
+    addDocumentNonBlocking(noticesCollection, newNotice)
+      .then(() => {
+        toast({
+            title: 'Notice Posted!',
+            description: 'Your notice has been successfully posted to the board.',
+        });
+        router.push('/');
+      })
+      .catch((err) => {
+        toast({
+          variant: 'destructive',
+          title: 'Failed to post notice',
+          description: 'An error occurred while saving the notice. Please try again.',
+        });
+        console.error('Error adding document: ', err);
+      })
+      .finally(() => {
+        setIsSubmitting(false);
+      });
   };
 
   return (
